@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS Music Player</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Define Inter font */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate-900 */
+        }
+
+        /* Custom styling for the progress bar track */
+        .progress-bar-track {
+            background-color: #cbd5e1; /* Slate-300 */
+            height: 8px;
+            cursor: pointer;
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+
+        /* Custom styling for the progress bar fill */
+        .progress-bar-fill {
+            background-color: #2563eb; /* Blue-600 */
+            height: 100%;
+            transition: width 0.1s linear;
+        }
+        
+        /* Hide default range input appearance */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        /* Style the thumb (the slider handle) */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #2563eb; /* Blue-600 */
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        /* Style the track (the slider background) */
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            background: #cbd5e1; /* Slate-300 */
+            border-radius: 9999px;
+        }
+
+        /* Custom styling for control buttons */
+        .control-button {
+            transition: transform 0.1s;
+        }
+        .control-button:active {
+            transform: scale(0.95);
+        }
+
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Music Player Container -->
+    <div id="music-player" class="bg-white dark:bg-gray-800 shadow-2xl rounded-xl w-full max-w-sm md:max-w-md p-6 transform transition duration-500 hover:scale-[1.01] border-b-4 border-blue-600">
+        
+        <!-- Hidden Audio Element -->
+        <audio id="audio" src=""></audio>
+
+        <!-- Album Art / Placeholder -->
+        <div class="w-full h-48 bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden flex items-center justify-center mb-6">
+             <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500"><path d="M9 18V5l12-2v13"/><path d="M19 17v-3"/><path d="M12 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M5 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
+        </div>
+
+        <!-- Song Info -->
+        <div class="text-center mb-6">
+            <h2 id="song-title" class="text-2xl font-bold text-gray-900 dark:text-white truncate"></h2>
+            <p id="song-artist" class="text-lg text-blue-600 dark:text-blue-400 font-medium"></p>
+        </div>
+        
+        <!-- Progress Bar and Time Display -->
+        <div class="mb-6">
+            <!-- Progress Bar Track (Clickable for seeking) -->
+            <div id="progress-container" class="progress-bar-track mb-2">
+                <div id="progress-fill" class="progress-bar-fill w-0"></div>
+            </div>
+            
+            <!-- Time Display -->
+            <div class="flex justify-between text-sm font-medium text-gray-600 dark:text-gray-300">
+                <span id="current-time">0:00</span>
+                <span id="song-duration">0:00</span>
+            </div>
+        </div>
+
+        <!-- Main Controls (Previous, Play/Pause, Next) -->
+        <div class="flex justify-center items-center space-x-6 mb-6">
+            
+            <button id="prev-btn" class="control-button p-2 text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 rounded-full transition duration-150">
+                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></svg>
+            </button>
+            
+            <button id="play-pause-btn" class="control-button p-4 bg-blue-600 text-white rounded-full shadow-lg shadow-blue-500/50 hover:bg-blue-700 transition duration-150">
+                <!-- Play Icon (Initial State) -->
+                <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <!-- Pause Icon (Hidden initially) -->
+                <svg id="pause-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pause hidden"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            </button>
+            
+            <button id="next-btn" class="control-button p-2 text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 rounded-full transition duration-150">
+                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg>
+            </button>
+        </div>
+
+        <!-- Volume Control -->
+        <div class="flex items-center space-x-3 mt-4 text-gray-600 dark:text-gray-300">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-volume-2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-volume-x"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
+        </div>
+
+    </div>
+    
+    <!-- Script for Firebase Setup & Music Player Logic -->
+    <script type="module">
+        // Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global Firebase variables (provided by environment)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db, auth;
+        let userId = null;
+        let isAuthReady = false;
+        
+        // --- FIREBASE INITIALIZATION & AUTH (Required for the environment) ---
+        if (firebaseConfig) {
+            setLogLevel('Debug');
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            
+            // Set session persistence (optional, but good practice)
+            setPersistence(auth, browserSessionPersistence)
+                .catch((error) => console.error("Error setting persistence:", error));
+            
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    userId = user.uid;
+                } else {
+                    try {
+                        // Sign in using the custom token if available, otherwise anonymously
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                        userId = auth.currentUser.uid;
+                    } catch (error) {
+                        console.error("Firebase Auth error:", error);
+                        // Fallback to a non-authenticated ID if sign-in fails
+                        userId = crypto.randomUUID(); 
+                    }
+                }
+                isAuthReady = true;
+                // console.log(`Firebase Ready. User ID: ${userId}`);
+            });
+        }
+        
+        // --- MUSIC PLAYER LOGIC ---
+
+        // Audio element and buttons
+        const audio = document.getElementById('audio');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playIcon = document.getElementById('play-icon');
+        const pauseIcon = document.getElementById('pause-icon');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const songTitle = document.getElementById('song-title');
+        const songArtist = document.getElementById('song-artist');
+        const currentTimeEl = document.getElementById('current-time');
+        const durationEl = document.getElementById('song-duration');
+        const progressContainer = document.getElementById('progress-container');
+        const progressFill = document.getElementById('progress-fill');
+        const volumeSlider = document.getElementById('volume-slider');
+
+        // Playlist Data (Example URLs - sourced from public domain/previews for testability)
+        const playlist = [
+            {
+                title: "Inspirational Cinematic Piano",
+                artist: "A.Sh",
+                src: "https://www.bensound.com/bensound-music/bensound-inspiring.mp3",
+            },
+            {
+                title: "Acoustic Breeze",
+                artist: "Bensound",
+                src: "https://www.bensound.com/bensound-music/bensound-goinghigher.mp3",
+            },
+            {
+                title: "Retro Gaming Loop",
+                artist: "The Pixeler",
+                src: "https://www.bensound.com/bensound-music/bensound-funkyelement.mp3",
+            }
+        ];
+
+        let songIndex = 0;
+        let isPlaying = false;
+        
+        // Helper function to format seconds into MM:SS
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = Math.floor(seconds % 60);
+            const paddedSeconds = remainingSeconds < 10 ? '0' + remainingSeconds : remainingSeconds;
+            return `${minutes}:${paddedSeconds}`;
+        }
+
+        // Load the current song from the playlist
+        function loadSong(song) {
+            songTitle.textContent = song.title;
+            songArtist.textContent = song.artist;
+            audio.src = song.src;
+            // Reset time display immediately
+            currentTimeEl.textContent = '0:00';
+            durationEl.textContent = '0:00'; 
+            progressFill.style.width = '0%';
+        }
+
+        // Play the song
+        function playSong() {
+            isPlaying = true;
+            playIcon.classList.add('hidden');
+            pauseIcon.classList.remove('hidden');
+            audio.play().catch(error => {
+                console.error("Playback failed (User action required):", error);
+                // Inform the user, as browsers often block autoplay without user interaction
+                songArtist.textContent = "Click Play to start audio."; 
+                // Restore button state since play failed
+                pauseIcon.classList.add('hidden');
+                playIcon.classList.remove('hidden');
+            });
+        }
+
+        // Pause the song
+        function pauseSong() {
+            isPlaying = false;
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            audio.pause();
+        }
+
+        // Toggle play/pause
+        function togglePlayPause() {
+            if (isPlaying) {
+                pauseSong();
+            } else {
+                playSong();
+            }
+        }
+        
+        // Play next song (with wrap-around)
+        function nextSong() {
+            songIndex = (songIndex + 1) % playlist.length;
+            loadSong(playlist[songIndex]);
+            if (isPlaying) {
+                playSong();
+            }
+        }
+
+        // Play previous song (with wrap-around)
+        function prevSong() {
+            songIndex = (songIndex - 1 + playlist.length) % playlist.length;
+            loadSong(playlist[songIndex]);
+            if (isPlaying) {
+                playSong();
+            }
+        }
+
+        // Update the progress bar and time display
+        function updateProgress() {
+            const duration = audio.duration;
+            const currentTime = audio.currentTime;
+
+            if (isNaN(duration)) {
+                // Audio not loaded yet, or invalid source
+                currentTimeEl.textContent = '0:00';
+                durationEl.textContent = '0:00';
+                progressFill.style.width = '0%';
+                return;
+            }
+            
+            // Calculate progress percentage
+            const progressPercent = (currentTime / duration) * 100;
+            progressFill.style.width = `${progressPercent}%`;
+
+            // Update time displays
+            currentTimeEl.textContent = formatTime(currentTime);
+            // Only update duration once it's available (after metadata loaded)
+            if (durationEl.textContent === '0:00') {
+                durationEl.textContent = formatTime(duration);
+            }
+        }
+
+        // Set the song position when the progress bar is clicked/touched
+        function setProgress(e) {
+            const width = this.clientWidth; // Width of the progress bar container
+            const clickX = e.offsetX; // X position of the click relative to the container
+            const duration = audio.duration;
+
+            // Calculate new time and set it
+            audio.currentTime = (clickX / width) * duration;
+        }
+
+        // Set the volume
+        function setVolume(e) {
+            audio.volume = e.target.value;
+        }
+
+        // --- Event Listeners ---
+        
+        // Initial load
+        window.onload = () => {
+             loadSong(playlist[songIndex]);
+             // Initialize volume slider to the audio element's volume
+             volumeSlider.value = audio.volume; 
+        };
+
+        // Main controls
+        playPauseBtn.addEventListener('click', togglePlayPause);
+        prevBtn.addEventListener('click', prevSong);
+        nextBtn.addEventListener('click', nextSong);
+
+        // Progress update
+        audio.addEventListener('timeupdate', updateProgress);
+
+        // Song ended (Bonus: Autoplay next)
+        audio.addEventListener('ended', nextSong); 
+
+        // Duration/metadata loaded (ensures duration display is correct)
+        audio.addEventListener('loadedmetadata', () => {
+             durationEl.textContent = formatTime(audio.duration);
+        });
+
+        // Seeking functionality (on progress bar click/tap)
+        progressContainer.addEventListener('click', setProgress);
+        
+        // Volume control
+        volumeSlider.addEventListener('input', setVolume);
+
+    </script>
+    
+</body>
+</html>
